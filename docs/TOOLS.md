@@ -46,3 +46,10 @@ ops: `statusline.py` `cost.py` `scaffold.py` `camofox_ctl.sh` `file_path_guard`-
   `config-auditor`, `waf-profiler`, `correlator`, `monitor`, `nuclei-writer`, `browser-stealth-agent`,
   `browser-verifier`), validation/report (`validator`, `dast-devils-advocate`, `quality-check`,
   `chain-builder`, `poc-builder`, `report-writer`, `brain`, `scope-check`), SAST (8: `sast-*`).
+
+## Missing tools
+
+See [OPTIONAL-TOOLS.md](OPTIONAL-TOOLS.md): what is installed by default, what is
+optional (writeup corpus, semantic RAG, camofox, apt-only tools), and how to
+install each. Engine wrappers for unavailable binaries are pruned, so no MCP
+tool errors on a missing binary.

@@ -201,3 +201,5 @@ fi
 echo
 echo "Vajra installed. Open a new opencode session (the MCP server is named 'vajra')."
 echo "  vajra doctor | vajra graph | vajra plan | vajra gate | vajra route"
+echo "  Writeup corpus (plug&play):  bash $VAJRA_HOME/scripts/install-writeup-corpus.sh"
+echo "  Optional tools list:         $VAJRA_HOME/docs/OPTIONAL-TOOLS.md"

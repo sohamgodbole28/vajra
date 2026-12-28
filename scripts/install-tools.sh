@@ -42,6 +42,7 @@ if command -v pipx >/dev/null 2>&1; then
   [ -e "$BIN/ROPgadget" ] && [ ! -e "$BIN/ropgadget" ] && ln -sfn "$BIN/ROPgadget" "$BIN/ropgadget"
   [ -e "$BIN/scout" ] && [ ! -e "$BIN/scout-suite" ] && ln -sfn "$BIN/scout" "$BIN/scout-suite"
   [ -e "$BIN/shodan" ] && [ ! -e "$BIN/shodan-cli" ] && ln -sfn "$BIN/shodan" "$BIN/shodan-cli"
+  [ -e "$BIN/censys" ] && [ ! -e "$BIN/censys-cli" ] && ln -sfn "$BIN/censys" "$BIN/censys-cli"
   [ -e "$BIN/one_gadget" ] && [ ! -e "$BIN/one-gadget" ] && ln -sfn "$BIN/one_gadget" "$BIN/one-gadget"
 else
   warn "pipx not found — install it (pip install --user pipx) or skip pipx tools"

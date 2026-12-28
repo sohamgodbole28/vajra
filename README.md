@@ -95,18 +95,37 @@ Then restart OpenCode so it loads the new config and the `vajra` MCP server.
 ### Optional components
 
 ```bash
-# semantic writeup search (faiss + sentence-transformers, ~1.5 GB)
+# 1) Writeup corpus — plug & play (GitHub Release asset, ~157 MB compressed)
+bash ~/.vajra/scripts/install-writeup-corpus.sh
+#    -> downloads vajra-writeup-corpus.tar.gz from the repo's latest Release and
+#       extracts metadata.db + index.faiss to ~/.local/share/vajra/writeups/
+#    (no release yet? set VAJRA_CORPUS_URL=<url>, or pass a local .tar.gz path)
+
+# 2) Semantic writeup search (faiss + sentence-transformers + torch CPU, ~1.5 GB)
 bash ~/.vajra/scripts/install-writeup-rag.sh
 
-# stealth browser (camofox-browser + Camoufox engine, Node ≥ 22, ~10 min)
+# 3) Stealth browser (camofox-browser + Camoufox engine, Node ≥ 22, ~10 min)
 bash ~/.vajra/scripts/install-camofox.sh
 # or: ./install.sh --with-camofox
+
+# 4) Optional apt/sudo tools (heavy/forensics/wireless/AD)
+bash ~/.vajra/scripts/install-apt-tools.sh
 ```
 
-The writeup corpus is **bring-your-own** (no scraped data is redistributed):
-put `metadata.db` (+ optionally `index.faiss`) in `~/.local/share/vajra/writeups/`
-or point `WRITEUP_DB_DIR` at your copy. Keyword search works with only `metadata.db`;
-`search_payloads` / `search_techniques` work out of the box from `rules/payloads.md`.
+**Writeup corpus without a release:** keyword search works from just
+`metadata.db`; `search_payloads` / `search_techniques` work out of the box from
+`rules/payloads.md`; `search_writeups` activates as soon as `metadata.db` is in
+`~/.local/share/vajra/writeups/` (or set `WRITEUP_DB_DIR`). The corpus is not
+committed to git (213 MB DB + 95 MB index — over GitHub's 100 MB file limit);
+it is distributed as a Release asset. Maintainers package it with
+`scripts/package-writeup-corpus.sh` and `gh release create v1.0.0 vajra-writeup-corpus.tar.gz`.
+
+**Tools not installed by default:** see [`docs/OPTIONAL-TOOLS.md`](docs/OPTIONAL-TOOLS.md)
+for the full list with install commands (metasploit, ghidra, angr, wireless
+suites, sleuthkit/autopsy, recon-ng/spiderfoot, GUI apps, wfuzz/xsser/uro/
+pwninit/hashpump, …). Engine wrappers for missing binaries were pruned, so the
+MCP server never exposes a broken tool; `vajra doctor` and
+`curl -s :8888/health | jq .tools_status` show what is present.
 
 ---
 
@@ -203,6 +222,19 @@ vajra/
 - **Python venv** (`~/.vajra/venv`): `mcp>=1.30,<2`, `flask`, `requests`, `psutil`, `beautifulsoup4`, `aiohttp`
 - **Engine binaries** (installed by `scripts/install-tools.sh`, user-space): nmap, gobuster, feroxbuster, ffuf, sqlmap, nikto, wpscan, amass, subfinder, httpx, katana, nuclei, dalfox, gau, waybackurls, dirsearch, arjun, wafw00f, paramspider, x8, jaeles, hakrawler, anew, qsreplace, wfuzz, burpsuite, zaproxy; cloud: prowler, scout-suite, trivy, checkov, kube-hunter, kube-bench, terrascan, docker-bench-security; pwn: pwntools, ROPgadget, ropper, one_gadget, checksec, volatility3, libc-database; osint: theHarvester, sherlock, shodan, censys, fierce, dnsenum; AD: smbmap, netexec, enum4linux-ng; plus rustscan, searchsploit, dotdotpwn, ml/forensics tooling.
 - **Not installed / wrappers pruned**: metasploit, msfvenom, ghidra, angr, falco, clair, cloudmapper, pacu, autorecon, xsser, hashpump, pwninit, uro, responder, nbtscan, arp-scan, enum4linux (classic), storm/apt-only forensics & wireless suites. Run `vajra doctor` to see what is available.
+
+## What is NOT installed by default (quick list)
+
+- **Heavy / apt-only**: metasploit, msfvenom, ghidra, angr, clair, falco, cloudmapper, pacu, autorecon
+- **Wireless/AD**: aircrack-ng suite, kismet, responder, nbtscan, arp-scan, enum4linux (classic), evil-winrm
+- **Forensics**: sleuthkit, autopsy, bulk-extractor, scalpel, outguess, stegsolve
+- **Password**: medusa, patator, ophcrack, hashcat-utils, hash-identifier
+- **OSINT**: recon-ng, spiderfoot, maltego; **GUI**: postman, insomnia
+- **PyPI/Go issues on 3.14**: wfuzz, xsser, uro, pwninit, hashpump (use ffuf/dalfox or install manually)
+- **Engine health false-negatives (work anyway)**: `api-schema-analyzer`, `graphql-scanner`, `jwt-analyzer` are pure Python/curl tools in the engine.
+- **Optional add-ons**: writeup corpus (Release asset), semantic RAG deps, camofox.
+
+Full table + install commands: **[`docs/OPTIONAL-TOOLS.md`](docs/OPTIONAL-TOOLS.md)**.
 
 ## Verify
 
