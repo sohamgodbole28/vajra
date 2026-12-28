@@ -1,0 +1,5 @@
+{"id_patterns":{
+ "integer":{"regex":"^[0-9]{1,10}$","risk":"high","notes":"sequential integer id"},
+ "uuid":{"regex":"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$","risk":"medium","notes":"uuid"}},
+ "path_patterns":{
+ "numeric_path":{"regex":"/(?:users|orders|apps|client|wallets|accounts|documents)/([0-9]{1,10})","risk":"high"}}}

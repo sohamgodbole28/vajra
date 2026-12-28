@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Vajra CLI — convenience wrapper around the Vajra framework tools.
+#   vajra doctor | graph | plan | gate | intake | route | brain | scope | cost
+#         chain | coverage | dedup | intel | status | capture | scaffold ...
+set -euo pipefail
+
+VAJRA_HOME="${VAJRA_HOME:-$HOME/.vajra}"
+TOOLS="$VAJRA_HOME/framework/tools"
+if [ -x "$VAJRA_HOME/venv/bin/python" ]; then PY="$VAJRA_HOME/venv/bin/python"; else PY="${PYTHON:-python3}"; fi
+
+usage() {
+  cat <<'EOF'
+Vajra — offensive bug-bounty framework
+
+Usage: vajra <command> [args]
+
+  doctor                 Verify the install (config, venv, MCP server, engine, tests)
+  graph [subcommand]     Attack-surface knowledge graph (sync|untested|frontier|siblings|evidence-gaps|stats)
+  plan [subcommand]      Durable OPPLAN objective queue (add|list|next|done|block|skip|status)
+  gate [subcommand]      Deterministic finding-validation gate (record|check|show|list|clear)
+  intake [options]       Engagement intake (platform + program + scope -> scope.yaml/brain/graph/plan)
+  route "<message>"      Natural-language intent router (skills + workflow for a request)
+  brain [subcommand]     Engagement memory (init|brief|record|exhausted|status|log|capability|endpoint)
+  scope [target|--list]  Scope check against scope.yaml / .scope.txt
+  cost [summary|roi|budget]   Spend + budget stop gate
+  chain <target>         Chain plan from confirmed findings
+  coverage [options]     Structured coverage record (exhaustion-gate enforced)
+  dedup [options]        Deduplicate / inventory findings.json
+  intel [subcommand]     Class hypotheses / matrix / budget / telemetry
+  status                 Engagement dashboard
+  capture <subcommand>   Screenshot / screen recording
+  scaffold <platform> <program>  Create an engagement workspace
+  version                Print version
+EOF
+}
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  help|-h|--help) usage ;;
+  version) cat "$VAJRA_HOME/VERSION" 2>/dev/null || echo "vajra (dev)" ;;
+  doctor) exec "$PY" "$VAJRA_HOME/bin/doctor.py" "$@" ;;
+  graph) exec "$PY" "$TOOLS/graph.py" "$@" ;;
+  plan) exec "$PY" "$TOOLS/plan.py" "$@" ;;
+  gate) exec "$PY" "$TOOLS/finding_gate.py" "$@" ;;
+  intake) exec "$PY" "$TOOLS/intake.py" "$@" ;;
+  route) exec "$PY" "$TOOLS/route.py" "$@" ;;
+  brain) exec "$PY" "$TOOLS/brain.py" "$@" ;;
+  scope) exec "$PY" "$TOOLS/scope_check.py" "$@" ;;
+  cost) exec "$PY" "$TOOLS/cost.py" "$@" ;;
+  chain) exec "$PY" "$TOOLS/chain_plan.py" "$@" ;;
+  coverage) exec "$PY" "$TOOLS/coverage_record.py" "$@" ;;
+  dedup) exec "$PY" "$TOOLS/dedup_findings.py" "$@" ;;
+  intel) exec "$PY" "$TOOLS/intel_engine.py" "$@" ;;
+  status) exec "$PY" "$TOOLS/statusline.py" "$@" ;;
+  capture) exec "$PY" "$TOOLS/capture.py" "$@" ;;
+  scaffold) exec "$PY" "$TOOLS/scaffold.py" "$@" ;;
+  journal) exec "$PY" "$TOOLS/journal.py" "$@" ;;
+  global) exec "$PY" "$TOOLS/global_brain.py" "$@" ;;
+  response) exec "$PY" "$TOOLS/response_tracker.py" "$@" ;;
+  *) echo "vajra: unknown command '$cmd' (try: vajra help)" >&2; exit 2 ;;
+esac

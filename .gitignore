@@ -1,0 +1,25 @@
+# secrets & local state
+config/vajra.env
+*.env
+!config/vajra.env.example
+!**/vajra.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+engine.log
+cost-tracking.json
+findings.json
+evidence/
+scope.yaml
+policy.md
+autonomy-telemetry.json
+.claude/
+node_modules/
+*.tar.gz
+*.zip
+
+# keep empty example trees
+!framework/tests/**

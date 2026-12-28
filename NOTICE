@@ -1,0 +1,24 @@
+Vajra bundles and builds on the following third-party projects. Their original
+licenses and copyrights apply to their respective code/data; the MIT license in
+LICENSE covers the Vajra glue (routing, state layer, unified MCP server,
+installer) only.
+
+- HexStrike AI (engine API server + MCP client) — MIT — github.com/0x4m4/hexstrike-ai
+  The MCP client wrapper in mcp/hexstrike/hexstrike_mcp.py is a pruned build
+  (unavailable tool wrappers removed). The engine server is copied unmodified.
+
+- pentest-agents — MIT — github.com/H-mmer/pentest-agents
+  Rules, framework CLI tools (brain/scope/graph/plan/gate/intake/route/…),
+  skills, tests and benchmark harness derive from or extend this project.
+
+- Claude-BugHunter skill pack — see upstream repository for its license.
+  Skills under config/claude-bughunter/skills/ (67 after de-duplication).
+
+- BugSkill AI — MIT (SecurityTalent) — 162 domain playbooks under
+  config/bugskill-ai/ plus public HackerOne hacktivity report references
+  (hackerone_public_reports.json). See config/bugskill-ai/LICENSE.
+
+- HackerOne public hacktivity references and the offline writeup corpus are
+  NOT redistributed in this repository (bring your own corpus).
+
+Use only against systems you own or have explicit written authorization to test.

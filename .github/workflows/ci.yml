@@ -1,0 +1,24 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test deps
+        run: pip install pytest pyyaml
+      - name: Framework unit tests
+        working-directory: framework
+        run: python -m pytest tests -q
+      - name: Shell syntax check
+        run: |
+          bash -n install.sh uninstall.sh verify.sh bin/vajra scripts/*.sh
+      - name: MCP server syntax check
+        run: python -m py_compile mcp/vajra/server.py mcp/writeup/server.py mcp/bounty/server.py framework/tools/*.py

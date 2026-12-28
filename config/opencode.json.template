@@ -1,0 +1,23 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "skills": [
+    "__OPENCODE__/bugskill-ai/Awesome-Claude-Code-Agent-Skills",
+    "__OPENCODE__/bugskill-ai/Personal-Claude-Code-Agent-Skills",
+    "__OPENCODE__/claude-bughunter/skills"
+  ],
+  "mcp": {
+    "servers": {
+      "vajra": {
+        "type": "local",
+        "command": [
+          "__VAJRA_HOME__/venv/bin/python",
+          "__VAJRA_HOME__/mcp/vajra/server.py"
+        ],
+        "timeout": {
+          "startup": 90000,
+          "execution": 600000
+        }
+      }
+    }
+  }
+}
