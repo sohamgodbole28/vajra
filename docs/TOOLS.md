@@ -4,7 +4,7 @@
 
 | Backend | Tools | Notes |
 |---|---|---|
-| engine (130) | `nmap_scan`, `httpx_probe`, `nuclei_scan`, `ffuf_scan`, `sqlmap_scan`, `dalfox_xss_scan`, `katana_crawl`, `gau_discovery`, `wafw00f_scan`, `dirsearch_scan`, `arjun_scan`, `paramspider_discovery`, `x8_parameter_discovery`, `jaeles_vulnerability_scan`, `hakrawler_crawl`, `trivy_scan`, `prowler_scan`, `checkov_iac_scan`, `kube_hunter_scan`, `rustscan_fast_scan`, `pwntools_exploit`, `server_health`, … | runs against `hexstrike_server.py :8888`; 80/127 underlying binaries available by default |
+| engine (130) | `nmap_scan`, `httpx_probe`, `nuclei_scan`, `ffuf_scan`, `sqlmap_scan`, `dalfox_xss_scan`, `katana_crawl`, `gau_discovery`, `wafw00f_scan`, `dirsearch_scan`, `arjun_scan`, `paramspider_discovery`, `x8_parameter_discovery`, `jaeles_vulnerability_scan`, `hakrawler_crawl`, `trivy_scan`, `prowler_scan`, `checkov_iac_scan`, `kube_hunter_scan`, `rustscan_fast_scan`, `pwntools_exploit`, `server_health`, … | runs against `hexstrike_server.py :8888`; ~81/127 underlying binaries available on the reference setup |
 | platform (7) | `list_platforms`, `get_program_scope`, `get_program_policy`, `search_hacktivity`, `sync_program`, `draft_report`, `submit_report` | needs credentials in `vajra.env` |
 | writeup (4) | `search_writeups`, `get_writeup`, `search_techniques`, `search_payloads` | `search_payloads`/`search_techniques` work from `rules/payloads.md`; `search_writeups` needs your corpus |
 
