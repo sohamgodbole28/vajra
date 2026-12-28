@@ -1,260 +1,281 @@
 # Vajra — वज्र
 
-> **Vajra** (Sanskrit: *vajra*, "thunderbolt / diamond") — the indestructible weapon of Indra.
-> An LLM-driven bug-bounty & penetration-testing framework for
-> [OpenCode](https://opencode.ai) — prompt-driven hunting, an attack-surface
-> knowledge graph, a durable OPPLAN, deterministic validation gates, and one
-> unified MCP server for all tooling.
+**A prompt-driven bug-bounty and penetration-testing framework for [OpenCode](https://opencode.ai).**
 
-*Alternative names considered: **Astra** (divine weapon), **Vyūha** (battle formation — attack-surface mapping), **Dṛṣṭi** (sight), **Kavacha** (armour).* **Vajra** won for being short, unmistakable, and offensive.
+[![CI](https://github.com/sohamgodbole28/vajra/actions/workflows/ci.yml/badge.svg)](https://github.com/sohamgodbole28/vajra/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/sohamgodbole28/vajra)](https://github.com/sohamgodbole28/vajra/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org)
+
+Vajra (*Sanskrit: vajra, "thunderbolt" — the indestructible weapon of Indra*) turns an
+LLM chat session into a disciplined offensive-security workflow. You describe
+intent in plain language; the framework routes it to the right skill, runs the right
+tools, and records everything it learns in durable workspace state — attack-surface
+graph, finding gates, and an objective queue.
+
+> **Lineage.** Vajra is built on the **HexStrike AI MCP** execution engine and
+> several public offensive-security references (listed under
+> [Lineage & acknowledgements](#lineage--acknowledgements)). The tooling is not a
+> fresh rewrite of those projects: Vajra wires them together and reworks them into a
+> **prompt-driven bug-bounty framework** — natural-language routing, a durable
+> knowledge/state layer, deterministic validation gates, and a single unified MCP
+> server. It is an independent, personalised integration and is not affiliated with
+> or endorsed by the upstream authors.
 
 ---
 
-## What's inside
+## Highlights
 
-| Layer | What it is |
-|---|---|
-| **Primary mode** | `vajra` (in OpenCode) — a prompt-driven operator: you speak intent, it loads the right skill and runs the right tools. No slash commands required. |
-| **Unified MCP server** | One MCP server named **`vajra`** multiplexing **141 tools**: 130 execution tools (HexStrike-compatible engine: recon/scan/exploit), 7 platform tools (HackerOne / Bugcrowd / Intigriti / YesWeHack scope, policy, hacktivity, report draft/submit), 4 prior-art tools (writeup / technique / payload search). |
-| **Framework CLI** | 21 stateful tools in `framework/tools/` — `brain.py`, `graph.py` (SQLite attack-surface graph), `plan.py` (OPPLAN queue), `finding_gate.py` (deterministic validation gate), `intake.py`, `route.py`, `scope_check.py`, `intel_engine.py`, `coverage_record.py`, `cost.py`, `chain_plan.py`, `dedup_findings.py`, `statusline.py`, `scaffold.py`, … |
-| **Skills** | 18 top-level skills + 67 Claude-BugHunter class skills + 162 BugSkill AI domain playbooks (10 domains, MIT) — ~247 skill files. |
-| **Agents** | `vajra` primary + 49 subagents (hunters, validators, SAST pipeline, recon, browser-verifier, report pipeline). |
-| **Rules & wordlists** | 10 doctrine files (hunting rules, mistakes, never-submit, chain table, payloads, WAF bypass ladder, untrusted-output, identities, vendor status, techniques) + 6 wordlists. |
-| **State (per workspace)** | `.claude/agent-memory-local/` (`brain/`, `plan.json`, `knowledge.db`) + `findings.json` + `evidence/gates.json` + `scope.yaml` / `policy.md`. |
-| **Engine** | HexStrike-compatible execution API on `:8888` (Flask), vendored in `mcp/hexstrike/`. |
+- **Prompt-driven, not command-driven** — say *"hunt for XSS on api.example.com"* or
+  *"do in-depth recon and map the attack surface"*; Vajra loads the matching skill,
+  runs the workflow, and records the result. Slash commands exist only as optional
+  shorthand. Unclear requests get one multiple-choice clarifying question.
+- **One unified MCP server (`vajra`)** — **141 tools** behind a single endpoint:
+  130 execution tools (HexStrike-compatible engine), 7 bug-bounty platform tools
+  (HackerOne / Bugcrowd / Intigriti / YesWeHack), 4 prior-art/writeup search tools.
+- **State on disk, not in the chat** — a rebuildable SQLite attack-surface graph,
+  an OPPLAN objective queue, a deterministic finding-validation gate, and an
+  engagement brain. Resuming a session is `vajra plan next` + `vajra graph untested`.
+- **Deterministic validation gates** — `validator`, `browser-verifier`,
+  `devil's-advocate`, `quality-check`, `evidence-score` are recorded to
+  `evidence/gates.json`; `/report` and `/submit` are blocked until `vajra gate check`
+  exits 0. The model cannot self-certify past it.
+- **Curated skill corpus** — 15 core + 67 class-hunting skills + 122 BugSkill AI
+  domain playbooks (deduplicated), 50 agents, 10 doctrine/rule files and 6 wordlists.
+- **Reproducible single-command install** — OS/user-independent, no hardcoded paths;
+  one `./install.sh` sets up config, venv, engine, MCP server, CLI and tools.
+- **Measured, not hoped** — 66 framework unit tests in CI; a benchmark scoreboard
+  (`framework/benchmark/score.py`) for comparing runs against a case set.
+
+---
+
+## Lineage & acknowledgements
+
+Vajra is an integration and personalisation layer on top of open-source work:
+
+| Project | Role in Vajra | License / source |
+|---|---|---|
+| **[HexStrike AI](https://github.com/0x4m4/hexstrike-ai)** | Execution engine (`mcp/hexstrike/hexstrike_server.py`) and the MCP client wrappers (pruned build) — the 130 execution tools on `:8888`. | MIT, 0x4m4 |
+| **[pentest-agents](https://github.com/H-mmer/pentest-agents)** | Methodology and framework foundations: rules, `brain.py`, `scope_check.py`, coverage/intel tooling, tests, benchmark harness; extended here with the graph, OPPLAN, intake and finding-gate layer. | MIT, H-mmer |
+| **Claude-BugHunter skill pack** | 67 vulnerability-class hunting skills (`config/claude-bughunter/skills/`), de-duplicated against the core skills. | see upstream repo |
+| **[BugSkill AI](https://github.com/SecurityTalent/bugskill-ai)** | 122 domain playbooks (recon → AI/LLM → DevSecOps → mobile/Web3) + public HackerOne hacktivity report references. | MIT, SecurityTalent |
+| **HackerOne public hacktivity** | Prior-art / severity-calibration data (`config/bugskill-ai/hackerone_public_reports.json`). The writeup search corpus is distributed as a Release asset, not committed. | public data |
+
+**What Vajra adds / changes on top of the references:** natural-language intent
+routing and clarification (`route.py`), engagement intake (`intake.py`), the SQLite
+attack-surface graph (`graph.py`), durable OPPLAN (`plan.py`), the deterministic
+finding gate (`finding_gate.py`), budget checks (`cost.py budget`), the unified MCP
+server (`mcp/vajra/server.py`), the `vajra` CLI, single-command portability, and
+this curated/packaged repository.
+
+See [`NOTICE`](NOTICE) for full attribution details.
 
 ---
 
 ## Architecture
 
 ```
-                         opencode ── primary mode: vajra
+                         OpenCode  ──  primary mode: vajra
                               │
-                    prompt-driven routing (route.py)
-                    │            │             │
-              skills         framework CLI    subagents
-        (hunt-xss, triage,   (graph.py,      (xss-hunter, validator,
-         bugskill-ai, …)      plan.py,        chain-builder, …)
-                              gate, brain…)
+                 prompt-driven routing  (route.py + clarify)
+               ┌──────────────┼──────────────────────┐
+        skills            framework CLI            subagents
+  (hunt-*, triage,     (graph, plan, gate,      (xss-hunter, validator,
+   bugskill-ai, …)      intake, brain, cost,      chain-builder, …)
+                        scope, intel, …)
                               │
-                     ╔════════╧═════════╗
-                     ║  MCP: "vajra"    ║  ← single unified MCP server (141 tools)
-                     ╚════════╤═════════╝
+                   ┌──────────┴──────────┐
+                   │  MCP server "vajra" │  141 tools · single endpoint
+                   └──────────┬──────────┘
           ┌───────────────────┼────────────────────┐
      engine (130)        platform (7)         writeup (4)
-     hexstrike_server    bounty APIs          FAISS / SQLite corpus
-     :8888 (Flask)       scope/policy/         search_writeups/payloads/
-                          hacktivity/report      techniques
+   hexstrike_server     H1/Bugcrowd/          FAISS/SQLite prior art
+   :8888 (Flask)        Intigriti/YesWeHack   + rules/payloads.md
 ```
 
-**State layer** (lives in the workspace, not in chat context):
-
-```
-.claude/agent-memory-local/
-  brain/          MEMORY.md, targets/, techniques/, patterns/capability-graph.json, sessions/
-  plan.json       OPPLAN objective queue (target/class/budget/artifact/abort)
-  knowledge.db    SQLite attack-surface graph (rebuilt by `graph.py sync`)
-evidence/gates.json   deterministic validation gate records
-evidence/<host>/coverage/<class>.json   per-host×class coverage
-findings.json, scope.yaml, policy.md, cost-tracking.json
-```
+Detailed docs: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
+[`docs/WORKFLOW.md`](docs/WORKFLOW.md) · [`docs/TOOLS.md`](docs/TOOLS.md) ·
+[`docs/OPTIONAL-TOOLS.md`](docs/OPTIONAL-TOOLS.md)
 
 ---
 
 ## Requirements
 
 - Linux (Kali / Debian / Ubuntu tested), **Python 3.10+** (3.14 tested)
-- **OpenCode** CLI (`opencode`) — the chat entry point
+- [OpenCode](https://opencode.ai) CLI — the chat entry point
 - `git`, `curl`, `tar`
-- Optional: `uv` (used by some framework paths), Node.js ≥ 22 (only for camofox), `go` + `gem` + `pipx` (for the security-tool installer)
+- Optional: Node.js ≥ 22 (camofox stealth browser), `go`, `gem`, `pipx` (for the
+  user-space security-tool installer)
 
-## Install (one command)
+## Installation
 
 ```bash
-git clone https://github.com/<you>/vajra.git ~/Projects/vajra
+git clone https://github.com/sohamgodbole28/vajra.git ~/Projects/vajra
 cd ~/Projects/vajra
 ./install.sh
 ```
 
-`install.sh` does everything, idempotently:
+`install.sh` is idempotent and does the wiring end to end:
 
-1. backs up your existing `~/.config/opencode` (tar.gz)
-2. copies the repo to `~/.vajra` and renders absolute paths (no hardcoded user)
-3. installs the OpenCode config: primary mode `vajra`, 29 commands, 51 agents, skills, `opencode.json` with **one MCP server `vajra`**
+1. backs up an existing `~/.config/opencode` to a `.tar.gz`
+2. installs the framework to `~/.vajra` and renders all paths for the current user
+3. installs the OpenCode config: primary mode `vajra`, 29 commands, 50 agents,
+   15 top-level skills, the BugSkill AI and Claude-BugHunter packs, and
+   `opencode.json` with the single `vajra` MCP server
 4. migrates `pentest.env` → `vajra.env` (chmod 600) or creates it from the template
-5. creates `~/.vajra/venv` with the runtime deps (`mcp`, `flask`, `requests`, `psutil`, `bs4`, `aiohttp`)
-6. starts the engine API on `:8888` (systemd `--user` unit `vajra-engine.service`, or `nohup` fallback)
-7. installs user-space security tools (pipx / go / GitHub releases / git / gem) — skip with `--skip-tools`
-8. installs the `vajra` CLI at `~/.local/bin/vajra` and runs `vajra doctor`
+5. creates `~/.vajra/venv` and installs runtime deps (`mcp`, `flask`, `requests`,
+   `psutil`, `beautifulsoup4`, `aiohttp`)
+6. starts the engine API on `:8888` via a `systemd --user` unit (`vajra-engine.service`),
+   falling back to `nohup` if systemd user services are unavailable
+7. installs the `vajra` CLI shim and runs `vajra doctor`
 
-Options: `--skip-tools`, `--with-camofox`, `--no-backup`.
-Overrides: `VAJRA_HOME` (default `~/.vajra`), `OPENCODE_DIR` (default `~/.config/opencode`), `PYTHON_BIN`.
+| Option | Effect |
+|---|---|
+| `--skip-tools` | Skip the user-space security-tool installation |
+| `--with-camofox` | Also install the optional stealth browser |
+| `--no-backup` | Skip the OpenCode config backup |
 
-Then restart OpenCode so it loads the new config and the `vajra` MCP server.
+Environment overrides: `VAJRA_HOME` (default `~/.vajra`),
+`OPENCODE_DIR` (default `~/.config/opencode`), `PYTHON_BIN`.
 
-### Optional components
+Then **restart OpenCode** to load the config and the `vajra` MCP server.
+
+### Writeup corpus (plug & play)
+
+The corpus (`metadata.db` ~213 MB + `index.faiss` ~95 MB) is too large for git; it
+ships as a **GitHub Release asset**:
 
 ```bash
-# 1) Writeup corpus — plug & play (GitHub Release asset, ~157 MB compressed)
 bash ~/.vajra/scripts/install-writeup-corpus.sh
-#    -> downloads vajra-writeup-corpus.tar.gz from the repo's latest Release and
-#       extracts metadata.db + index.faiss to ~/.local/share/vajra/writeups/
-#    (no release yet? set VAJRA_CORPUS_URL=<url>, or pass a local .tar.gz path)
-
-# 2) Semantic writeup search (faiss + sentence-transformers + torch CPU, ~1.5 GB)
-bash ~/.vajra/scripts/install-writeup-rag.sh
-
-# 3) Stealth browser (camofox-browser + Camoufox engine, Node ≥ 22, ~10 min)
-bash ~/.vajra/scripts/install-camofox.sh
-# or: ./install.sh --with-camofox
-
-# 4) Optional apt/sudo tools (heavy/forensics/wireless/AD)
-bash ~/.vajra/scripts/install-apt-tools.sh
+# downloads vajra-writeup-corpus.tar.gz from the latest Release and extracts it to
+# ~/.local/share/vajra/writeups/   (override with VAJRA_CORPUS_URL or a local path)
 ```
 
-**Writeup corpus without a release:** keyword search works from just
-`metadata.db`; `search_payloads` / `search_techniques` work out of the box from
-`rules/payloads.md`; `search_writeups` activates as soon as `metadata.db` is in
-`~/.local/share/vajra/writeups/` (or set `WRITEUP_DB_DIR`). The corpus is not
-committed to git (213 MB DB + 95 MB index — over GitHub's 100 MB file limit);
-it is distributed as a Release asset. Maintainers package it with
-`scripts/package-writeup-corpus.sh` and `gh release create v1.0.0 vajra-writeup-corpus.tar.gz`.
+Keyword search works from `metadata.db` alone; semantic search (FAISS +
+sentence-transformers) is optional via `scripts/install-writeup-rag.sh`.
+`search_payloads` / `search_techniques` work without the corpus from
+`rules/payloads.md`.
 
-**Tools not installed by default:** see [`docs/OPTIONAL-TOOLS.md`](docs/OPTIONAL-TOOLS.md)
-for the full list with install commands (metasploit, ghidra, angr, wireless
-suites, sleuthkit/autopsy, recon-ng/spiderfoot, GUI apps, wfuzz/xsser/uro/
-pwninit/hashpump, …). Engine wrappers for missing binaries were pruned, so the
-MCP server never exposes a broken tool; `vajra doctor` and
-`curl -s :8888/health | jq .tools_status` show what is present.
+### Optional tools
+
+`scripts/install-tools.sh` installs the user-space tool set (pipx/go/git/GitHub
+releases/gem, no sudo). Heavy/apt-only/GUI tools that are **not installed by
+default** (metasploit, ghidra, angr, wireless suites, sleuthkit/autopsy, recon-ng,
+spiderfoot, wfuzz/xsser/uro/pwninit/hashpump, …) are documented with install
+commands in **[`docs/OPTIONAL-TOOLS.md`](docs/OPTIONAL-TOOLS.md)**. Engine wrappers
+for unavailable binaries were pruned, so the MCP server never exposes a tool that
+would fail on a missing binary.
+
+### Verify & uninstall
+
+```bash
+vajra doctor                                          # full end-to-end check
+cd ~/.vajra/framework && python3 -m pytest tests -q   # 66 unit tests
+./uninstall.sh                                        # remove install (keeps backups + env)
+```
 
 ---
 
-## Quickstart (prompt-driven — no slash commands needed)
+## Quickstart (prompt-driven)
 
-Open `opencode` in a workspace (or anywhere; state is created on first use) and talk:
+Open OpenCode in a workspace (state is created on first use) and speak:
 
 ```
 "I'm on HackerOne, program acme, scope is *.acme.com and api.acme.com"
-   → intake.py writes scope.yaml/policy.md, inits brain, syncs graph, queues recon objective
-   → then runs recon → ranks P1/P2/Kill → plans the first hunt
-
 "do an in-depth recon and map the attack surface"
-   → recon skill + engine recon tools → graph.py untested → intel_engine.py classes → OPPLAN
-
 "hunt for XSS on api.acme.com"
-   → loads the class skill → scope_check → graph untested --class xss → test matrix
-   → prior-art search → dispatch xss-hunter subagent → record + coverage
-
-"is this finding real?"
-   → 7-Question Gate → validator → browser-verifier (if client-side) → devil's advocate
-   → quality check → finding_gate.py record/check
-
-"chain this open redirect"        → chain_plan + graph frontier + chain-builder
-"write the report"                → finding_gate check (blocking) → dupcheck → PoC → report writer
-"what should I do next?"          → statusline + plan + graph untested/frontier/evidence-gaps
-"<something unclear>"             → route.py returns clarify → asks one multiple-choice question
+"is this finding real?" / "validate this"
+"chain this open redirect"
+"write the report" / "submit it"
+"what should I do next?"
 ```
 
-Slash commands remain available as optional shorthand (`/hunt`, `/graph`, `/plan`,
-`/gate`, `/intake`, `/validate`, `/report`, `/submit`, … — see `commands/`).
+Each line maps to a skill + workflow + state update: intake → scope check → recon →
+graph sync → class hypotheses → hunter subagent → evidence/coverage → validation
+gates → report. See [`docs/WORKFLOW.md`](docs/WORKFLOW.md) for the routing table.
+Slash commands (`/hunt`, `/graph`, `/plan`, `/gate`, `/intake`, `/validate`,
+`/report`, `/submit`, …) remain available as optional shorthand.
+
+## Unified MCP server — `vajra`
+
+| Backend | Tools | Notes |
+|---|---|---|
+| engine | 130 | HexStrike-compatible execution API on `:8888` (pruned build: unavailable wrappers removed) |
+| platform | 7 | `list_platforms`, `get_program_scope`, `get_program_policy`, `search_hacktivity`, `sync_program`, `draft_report`, `submit_report` |
+| writeup | 4 | `search_writeups`, `get_writeup`, `search_techniques`, `search_payloads` |
+
+Credentials live in `~/.config/opencode/vajra.env` (chmod 600, git-ignored).
+`WRITEUP_DB_DIR` and `HEXSTRIKE_URL` (default `http://localhost:8888`) are optional.
 
 ## CLI
 
 ```bash
 vajra doctor            # verify config, venv, MCP server (141 tools), engine, tests
-vajra graph sync        # rebuild knowledge.db from findings/coverage/brain
+vajra graph sync        # rebuild the attack-surface graph (knowledge.db)
 vajra graph untested --host example.com --limit 15
 vajra graph frontier    # chain frontier from confirmed findings
-vajra plan next         # pop next OPPLAN objective
-vajra gate check <key>  # exit 0 only if validator/devil/quality/evidence all pass
+vajra plan next         # pop the next OPPLAN objective
+vajra gate check <key>  # exit 0 only when validator/devil/quality/evidence pass
 vajra intake --platform hackerone --program acme --scope '*.acme.com'
-vajra route "hunt for sqli"   # intent → skills + tool workflow
+vajra route "hunt for sqli"
 vajra scope <target>    # IN_SCOPE / OUT_OF_SCOPE / UNCERTAIN (exit 0/1/2)
 vajra cost budget --check
 vajra status
 ```
 
-## Configuration & secrets
+## Workspace state
 
-Credentials live in `~/.config/opencode/vajra.env` (chmod 600, **never committed** —
-see `config/vajra.env.example`). Supported variables: `HACKERONE_USERNAME`,
-`HACKERONE_TOKEN`, `H1_API_KEY`, `BUGCROWD_*`, `INTIGRITI_*`, `YESWEHACK_*`.
-The unified MCP server loads this file itself; no shell wrapper is needed.
-`WRITEUP_DB_DIR` and `HEXSTRIKE_URL` (default `http://localhost:8888`) are optional.
+```
+.claude/agent-memory-local/
+  brain/          targets, tested vectors, exhausted techniques, capability graph, session log
+  plan.json       OPPLAN objective queue (target/class/budget/artifact/abort)
+  knowledge.db    SQLite attack-surface graph (rebuilt by `graph.py sync`)
+evidence/gates.json                     deterministic validation-gate records
+evidence/<host>/coverage/<class>.json   per-host×class coverage
+findings.json  scope.yaml  policy.md  cost-tracking.json
+```
+
+## Skills, agents & rules
+
+- **Skills:** 15 core (hunt-xss/idor/rce/oauth/business-logic/info-disclosure/llm-ai,
+  recon-methodology, hunting-methodology, report-writing, triage-validation,
+  sast-methodology, vuln-classes, null200ok-bug-bounty, bugskill-ai router),
+  67 Claude-BugHunter class skills, 122 BugSkill AI playbooks (router-loaded).
+  Overlapping skills were de-duplicated, keeping the most comprehensive version per class.
+- **Agents:** primary `vajra` + 49 subagents (hunters, validators, recon,
+  browser-verifier, SAST pipeline, chain/report pipeline).
+- **Rules:** hunting rules, mistakes, never-submit list, chain table, payloads,
+  WAF-bypass ladder, untrusted-output discipline, identities, vendor status,
+  techniques — plus 6 wordlists.
 
 ## Repository layout
 
 ```
 vajra/
-├── install.sh                 one-command installer
-├── uninstall.sh               remove installed config/state (keeps backups)
-├── verify.sh                  quick self-check (delegates to vajra doctor)
-├── bin/vajra                  CLI wrapper  (+ bin/doctor.py)
-├── config/
-│   ├── opencode.json.template single MCP server "vajra"
-│   ├── vajra.env.example
-│   ├── agents/                51 agents (primary `vajra` + 49 subagents)
-│   ├── commands/              29 slash commands
-│   ├── skills/                18 top-level skills
-│   ├── claude-bughunter/      67 class skills (MIT)
-│   └── bugskill-ai/           162 domain playbooks + HackerOne corpus (MIT)
-├── framework/
-│   ├── tools/                 21 Python CLI tools (+ tests/)
-│   ├── rules/                 10 doctrine files
-│   ├── wordlists/             6 wordlists
-│   ├── tests/                 66 unit tests
-│   └── benchmark/             scoreboard for validation benchmarks
-├── mcp/
-│   ├── vajra/server.py        unified MCP server (multiplexer)
-│   ├── hexstrike/             engine API server + MCP client (130 tools)
-│   ├── bounty/                platform APIs (7 tools)
-│   ├── writeup/               prior-art search (4 tools)
-│   └── requirements.txt       venv deps
-├── scripts/
-│   ├── install-tools.sh       user-space tool installer (pipx/go/git/gem)
-│   ├── install-camofox.sh     stealth browser installer
-│   └── install-writeup-rag.sh semantic search (optional)
-└── docs/
+├── install.sh  uninstall.sh  verify.sh
+├── bin/vajra (+ doctor.py)            CLI
+├── config/                            agents, commands, skills, claude-bughunter, bugskill-ai,
+│                                      opencode.json.template, vajra.env.example
+├── framework/                         tools/ (20) · rules/ (10) · wordlists/ (6) · tests/ · benchmark/
+├── mcp/                               vajra/ (unified server) · hexstrike/ · bounty/ · writeup/ · requirements.txt
+├── scripts/                           install-tools.sh · install-apt-tools.sh · install-camofox.sh
+│                                      install-writeup-corpus.sh · install-writeup-rag.sh
+├── docs/                              ARCHITECTURE · WORKFLOW · TOOLS · OPTIONAL-TOOLS
+└── .github/workflows/ci.yml
 ```
 
-## Dependencies
-
-- **Python venv** (`~/.vajra/venv`): `mcp>=1.30,<2`, `flask`, `requests`, `psutil`, `beautifulsoup4`, `aiohttp`
-- **Engine binaries** (installed by `scripts/install-tools.sh`, user-space): nmap, gobuster, feroxbuster, ffuf, sqlmap, nikto, wpscan, amass, subfinder, httpx, katana, nuclei, dalfox, gau, waybackurls, dirsearch, arjun, wafw00f, paramspider, x8, jaeles, hakrawler, anew, qsreplace, wfuzz, burpsuite, zaproxy; cloud: prowler, scout-suite, trivy, checkov, kube-hunter, kube-bench, terrascan, docker-bench-security; pwn: pwntools, ROPgadget, ropper, one_gadget, checksec, volatility3, libc-database; osint: theHarvester, sherlock, shodan, censys, fierce, dnsenum; AD: smbmap, netexec, enum4linux-ng; plus rustscan, searchsploit, dotdotpwn, ml/forensics tooling.
-- **Not installed / wrappers pruned**: metasploit, msfvenom, ghidra, angr, falco, clair, cloudmapper, pacu, autorecon, xsser, hashpump, pwninit, uro, responder, nbtscan, arp-scan, enum4linux (classic), storm/apt-only forensics & wireless suites. Run `vajra doctor` to see what is available.
-
-## What is NOT installed by default (quick list)
-
-- **Heavy / apt-only**: metasploit, msfvenom, ghidra, angr, clair, falco, cloudmapper, pacu, autorecon
-- **Wireless/AD**: aircrack-ng suite, kismet, responder, nbtscan, arp-scan, enum4linux (classic), evil-winrm
-- **Forensics**: sleuthkit, autopsy, bulk-extractor, scalpel, outguess, stegsolve
-- **Password**: medusa, patator, ophcrack, hashcat-utils, hash-identifier
-- **OSINT**: recon-ng, spiderfoot, maltego; **GUI**: postman, insomnia
-- **PyPI/Go issues on 3.14**: wfuzz, xsser, uro, pwninit, hashpump (use ffuf/dalfox or install manually)
-- **Engine health false-negatives (work anyway)**: `api-schema-analyzer`, `graphql-scanner`, `jwt-analyzer` are pure Python/curl tools in the engine.
-- **Optional add-ons**: writeup corpus (Release asset), semantic RAG deps, camofox.
-
-Full table + install commands: **[`docs/OPTIONAL-TOOLS.md`](docs/OPTIONAL-TOOLS.md)**.
-
-## Verify
+## Testing
 
 ```bash
-vajra doctor                 # full end-to-end check
-cd ~/.vajra/framework && python3 -m pytest tests -q   # 66 unit tests
-curl -s http://127.0.0.1:8888/health | jq .total_tools_available
+cd ~/.vajra/framework && python3 -m pytest tests -q
 ```
 
-## Uninstall
+CI runs the same suite plus shell and Python syntax checks on every push.
 
-```bash
-./uninstall.sh               # removes ~/.vajra + opencode config items it installed (backup remains)
-```
+## License
 
-## Credits & license
+The Vajra glue (routing, state layer, unified MCP server, installer, docs) is
+released under the **MIT License** — see [`LICENSE`](LICENSE). Bundled third-party
+components remain under their own licenses — see [`NOTICE`](NOTICE).
 
-Vajra (the glue, routing, state layer, unified MCP server, installer) is released
-under the **MIT License** (see `LICENSE`). It builds on and bundles other
-open-source projects — see `NOTICE` for attributions: HexStrike AI (engine API),
-pentest-agents (methodology/framework), Claude-BugHunter skill pack,
-BugSkill AI (MIT, SecurityTalent), and the public HackerOne hacktivity references.
-Those components remain under their respective licenses.
+Use Vajra only against systems you own or are explicitly authorized in writing to test.
