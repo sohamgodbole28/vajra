@@ -59,6 +59,14 @@ def save(data: dict) -> None:
     tmp = GATES_PATH.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
     tmp.replace(GATES_PATH)
+    try:  # keep the attack-surface graph in sync with gate state
+        _here = str(Path(__file__).resolve().parent)
+        if _here not in sys.path:
+            sys.path.insert(0, _here)
+        import graph as _graph
+        _graph.sync()
+    except Exception:
+        pass
 
 
 def _norm_key(key: str) -> str:

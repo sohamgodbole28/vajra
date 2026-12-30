@@ -381,6 +381,65 @@ def sync(db_path: Path = DB_PATH) -> tuple[int, int]:
     return len(nodes), len(edges)
 
 
+def _source_files(root: Path) -> list[Path]:
+    """Files whose changes make knowledge.db stale."""
+    fs: list[Path] = []
+    for rel in ("findings.json", ".autonomy-telemetry.json", "evidence/gates.json"):
+        f = root / rel
+        if f.exists():
+            fs.append(f)
+    ev = root / "evidence"
+    if ev.is_dir():
+        fs.extend(ev.glob("*/coverage/*.json"))
+    brain = root / ".claude" / "agent-memory-local" / "brain"
+    if (brain / "targets").is_dir():
+        fs.extend((brain / "targets").glob("*.md"))
+    cg = brain / "patterns" / "capability-graph.json"
+    if cg.exists():
+        fs.append(cg)
+    return fs
+
+
+def is_stale(db_path: Path = DB_PATH) -> bool:
+    """True when the DB is missing or older than any source artifact."""
+    if not db_path.exists():
+        return True
+    try:
+        db_m = db_path.stat().st_mtime
+    except OSError:
+        return True
+    for f in _source_files(Path.cwd()):
+        try:
+            if f.stat().st_mtime > db_m:
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def ensure_fresh(db_path: Path = DB_PATH) -> bool:
+    """Auto-refresh the projection if any source changed. Returns True if synced.
+
+    This is what makes the graph self-updating: queries call it on read, and
+    brain.py / coverage_record.py / finding_gate.py call sync() on write, so
+    agents never have to remember a manual `graph.py sync`.
+    """
+    if not is_stale(db_path):
+        return False
+    try:
+        n, e = sync(db_path)
+        print(f"↻ graph auto-refreshed ({n} nodes, {e} edges)", file=sys.stderr)
+        return True
+    except Exception as exc:  # pragma: no cover - never block a query on rebuild
+        print(f"warning: graph auto-refresh failed: {exc}", file=sys.stderr)
+        return False
+
+
+def _read_mod():
+    """Return a module namespace for workspace-relative reads (tests patch cwd)."""
+    return Path.cwd()
+
+
 def _load(db_path: Path = DB_PATH):
     if not db_path.exists():
         print("no knowledge graph yet — run: graph.py sync", file=sys.stderr)
@@ -538,6 +597,143 @@ def q_siblings(conn, needle: str) -> int:
     return 0
 
 
+def _confirmed_facts(conn):
+    """Confirmed/reported findings -> (by endpoint id, by host, classes, skeleton/params)."""
+    confirmed = _rows(conn, """SELECT n.id, n.props FROM nodes n WHERE n.type='finding'
+                               AND json_extract(n.props,'$.status') IN ('confirmed','reported','triaged','validated')""")
+    by_ep: dict[str, set[str]] = {}
+    by_host: dict[str, set[str]] = {}
+    classes: set[str] = set()
+    skels: set[str] = set()
+    params: set[str] = set()
+    titles: dict[str, str] = {}
+    for f in confirmed:
+        props = json.loads(f["props"] or "{}")
+        titles[f["id"]] = props.get("title", f["id"])
+        cls = canonical_class(props.get("vuln_type", "")) or canonical_class(props.get("title", ""))
+        if cls:
+            classes.add(cls)
+        for e in _rows(conn, "SELECT src, dst, type FROM edges WHERE src=?", (f["id"],)):
+            if e["type"] == "at":
+                ep_id = e["dst"]
+                by_ep.setdefault(ep_id, set())
+                if cls:
+                    by_ep[ep_id].add(cls)
+                ep_path = endpoint_path(ep_id.split(":", 1)[1]) if ":" in ep_id else endpoint_path(ep_id)
+                skels.add(path_skeleton(ep_path))
+                params |= param_names(ep_path)
+            elif e["type"] == "in_class":
+                pass
+    return by_ep, by_host, classes, skels, params, titles
+
+
+def q_strike(conn, host: str | None, limit: int) -> int:
+    """Weakest links & strike points: ranked untested endpoint×class + replay candidates."""
+    endpoints = _rows(conn, "SELECT id, label, props FROM nodes WHERE type='endpoint'")
+    if not endpoints:
+        print("no endpoints yet — record some with `brain.py endpoint <target> <path> <status> --vuln-class <class>`")
+        return 0
+    by_ep, _by_host, _classes, cf_skels, cf_params, cf_titles = _confirmed_facts(conn)
+
+    host_cov: dict[str, set[str]] = {}
+    for r in _rows(conn, "SELECT src, dst FROM edges WHERE type='tested_on'"):
+        if r["src"].startswith("class:") and r["dst"].startswith("host:"):
+            host_cov.setdefault(r["dst"][5:], set()).add(r["src"][6:])
+    ep_cov: dict[str, set[str]] = {}
+    for r in _rows(conn, "SELECT src, dst FROM edges WHERE type='tested_on' AND dst LIKE 'endpoint:%'"):
+        ep_cov.setdefault(r["dst"], set()).add(r["src"][6:])
+
+    classes = sorted(CANONICAL_VULN_CLASSES)
+    rows = []
+    replay = []
+    for ep in endpoints:
+        props = json.loads(ep["props"] or "{}")
+        eh = props.get("host") or endpoint_host(ep["label"])
+        if host and host.lower() not in eh.lower():
+            continue
+        path = props.get("path") or endpoint_path(ep["label"])
+        skel = path_skeleton(path)
+        pnames = param_names(path)
+        weight = 1.0
+        if pnames or "{" in path:
+            weight *= 2.0
+        if re.search(r"(^|/)(upload|import|admin|export|share|billing|pay|webhook|invite|callback|token|reset)", path, re.I):
+            weight *= 1.5
+        shared = sorted(pnames & cf_params) if cf_params else []
+        sibling = skel in cf_skels and skel not in ("", "/")
+        bonus = 0.0
+        reasons = []
+        if sibling:
+            bonus += 25.0; reasons.append("sibling-replay")
+        if shared:
+            bonus += 15.0; reasons.append("shared-param:" + ",".join(shared))
+        for cls in classes:
+            if cls in ep_cov.get(ep["id"], set()) or cls in host_cov.get(eh, set()):
+                continue
+            prior = float(DEFAULT_CLASS_PRIORS.get(cls, 5.0))
+            if cls in by_ep.get(ep["id"], set()):
+                reasons_c = reasons + ["confirmed-class"]
+            else:
+                reasons_c = list(reasons)
+            rows.append((prior * weight + bonus, ep["label"], eh, path, cls, prior, weight, bonus, reasons_c))
+
+        # replay candidates: this endpoint shares skeleton/params with a confirmed endpoint
+        if ep["id"] not in by_ep and (sibling or shared):
+            for cf_id, cf_classes in by_ep.items():
+                cf_path = endpoint_path(cf_id.split(":", 1)[1]) if ":" in cf_id else endpoint_path(cf_id)
+                if path_skeleton(cf_path) == skel or (param_names(cf_path) & pnames):
+                    replay.append((ep["label"], sorted(cf_classes), cf_id, cf_titles.get(cf_id, "")))
+                    break
+
+    rows.sort(key=lambda r: -r[0])
+    print(f"🎯 Strike points{' — ' + host if host else ''}")
+    print("=" * 62)
+    if rows:
+        print(f"{'score':>6}  {'class':<18} {'endpoint':<50} reason")
+        for score, label, eh, path, cls, prior, weight, bonus, reasons_c in rows[:limit]:
+            why = f"prior={prior:.0f} weight={weight:.1f}" + (f" bonus=+{bonus:.0f}" if bonus else "")
+            if reasons_c:
+                why += " " + ",".join(reasons_c)
+            print(f"{score:6.1f}  {cls:<18} {label[:50]:<50} {why}")
+    else:
+        print("  no untested endpoint×class candidates (everything covered or no endpoints)")
+
+    if replay:
+        print("\n↩ replay candidates (share skeleton/params with a confirmed finding):")
+        seen = set()
+        for label, cf_classes, cf_id, title in replay:
+            if label in seen:
+                continue
+            seen.add(label)
+            print(f"  {label:<55} ← replay {cf_classes or ['?']} on {title[:40]}")
+
+    caps = _rows(conn, "SELECT src, dst FROM edges WHERE type='enables'")
+    if caps:
+        print(f"\n⛓  capability edges: {len(caps)} (run `graph.py frontier` for next-link detail)")
+    return 0
+
+
+def q_brief(conn, host: str | None, limit: int) -> int:
+    """One-screen, graph-derived brief: state for the next decision."""
+    n_nodes = _rows(conn, "SELECT COUNT(*) c FROM nodes")[0]["c"]
+    n_edges = _rows(conn, "SELECT COUNT(*) c FROM edges")[0]["c"]
+    confirmed = _rows(conn, """SELECT COUNT(*) c FROM nodes n WHERE n.type='finding'
+                               AND json_extract(n.props,'$.status') IN ('confirmed','reported','triaged','validated')""")[0]["c"]
+    print("🧭 Vajra graph brief" + (f" — {host}" if host else ""))
+    print("=" * 62)
+    print(f"  graph: {n_nodes} nodes / {n_edges} edges  |  confirmed findings: {confirmed}")
+    print()
+    q_strike(conn, host, max(5, limit))
+    print()
+    q_frontier(conn)
+    print()
+    q_evidence_gaps(conn)
+    print()
+    print("Next: pick the top strike point, record the test with `brain.py endpoint <target> <path> <status> --vuln-class <class>`,")
+    print("      then re-run `graph.py strike` (the graph auto-refreshes from your notes).")
+    return 0
+
+
 def _gates_complete(rec: dict, client_side: bool = False) -> list[str]:
     missing = []
     if str(rec.get("validator", "")).upper() not in ("PASS",):
@@ -658,6 +854,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("frontier", help="Chain frontier from confirmed findings + capabilities")
     sub.add_parser("evidence-gaps", help="Confirmed findings missing evidence/gates")
 
+    st = sub.add_parser("strike", help="Weakest links & strike points (ranked untested + replay)")
+    st.add_argument("--host")
+    st.add_argument("--limit", type=int, default=12)
+
+    br = sub.add_parser("brief", help="One-screen graph brief (strike + frontier + evidence gaps)")
+    br.add_argument("--host")
+    br.add_argument("--limit", type=int, default=12)
+
     sb = sub.add_parser("siblings", help="Endpoints related to an endpoint/param")
     sb.add_argument("needle")
 
@@ -683,6 +887,7 @@ def main():
     if not args.command:
         build_parser().print_help()
         return
+    ensure_fresh()          # self-updating: rebuild if any source artifact changed
     conn = _load()
     try:
         if args.command == "stats":
@@ -691,6 +896,10 @@ def main():
             rc = q_untested(conn, args.host, args.limit, args.only_class)
         elif args.command == "frontier":
             rc = q_frontier(conn)
+        elif args.command == "strike":
+            rc = q_strike(conn, args.host, args.limit)
+        elif args.command == "brief":
+            rc = q_brief(conn, args.host, args.limit)
         elif args.command == "siblings":
             rc = q_siblings(conn, args.needle)
         elif args.command == "evidence-gaps":

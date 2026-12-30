@@ -19,11 +19,12 @@ Read `__VAJRA_HOME__/rules/hunting.md` AND `__VAJRA_HOME__/rules/mistakes.md` FI
 2. Read brain: `python3 __VAJRA_HOME__/tools/brain.py brief <target>` — what's tested, what's exhausted
 3. Read hacktivity.md — what has been reported and paid for this program
 4. `python3 __VAJRA_HOME__/tools/scope_check.py <target>` — hard validation
-5. Sync the surface graph and pick the best untested surface:
-   `python3 __VAJRA_HOME__/tools/graph.py sync`
-   `python3 __VAJRA_HOME__/tools/graph.py untested --host <target> --limit 15`
-   `python3 __VAJRA_HOME__/tools/graph.py frontier`
-   The ranked endpoint×class list + chain frontier beats guessing a class.
+5. Read the surface graph (it is **self-updating** — no manual sync):
+   `python3 __VAJRA_HOME__/tools/graph.py strike --host <target> --limit 12`
+   `python3 __VAJRA_HOME__/tools/graph.py brief --host <target>`
+   `strike` gives the weakest links (ranked untested endpoint×class + sibling-replay
+   candidates); `brief` adds the chain frontier and evidence gaps. This beats guessing a class
+   or relying on chat context.
 6. Take or add an OPPLAN objective (durable across sessions and fresh-context subagents):
    `python3 __VAJRA_HOME__/tools/plan.py next`
    else `python3 __VAJRA_HOME__/tools/plan.py add --target <target> --class <class> --objective "<objective>" --budget-min 30 --artifact evidence/<target>/<file>`
@@ -186,6 +187,23 @@ Give the orchestrator the specific level/payload that passed or the full exhaust
 record. Do NOT produce a verdict of "not vulnerable — WAF blocks attempts".
 ```
 
+## Phase 2.995: Graph context (MANDATORY — graph-first, not chat-first)
+
+The attack-surface graph auto-refreshes on every `brain.py` / `coverage_record.py` /
+`finding_gate.py` write and on every `graph.py` read. Still, you must actually **use** it:
+
+1. Before EVERY hunter dispatch run:
+   `python3 __VAJRA_HOME__/tools/graph.py strike --host <target> --limit 12`
+   and paste the output into the hunter prompt as a `GRAPH CONTEXT` block. Subagents
+   must work from these facts, not from conversation history.
+2. As you test, record each endpoint immediately:
+   `python3 __VAJRA_HOME__/tools/brain.py endpoint <target> <path> <tested|vulnerable|exhausted|skipped> --vuln-class <class> --details "<observation>"`
+   (that write refreshes `knowledge.db` automatically — no `graph.py sync`).
+3. When any result looks like signal: run `graph.py siblings <endpoint>` to find
+   correlated replay targets (same path skeleton / shared param names) and
+   `graph.py frontier` before chaining. Do not re-read chat history to decide what
+   is related or what was already tested.
+
 ## Phase 2.99: Untrusted-output contract (MANDATORY)
 
 Read `__VAJRA_HOME__/rules/untrusted-output.md` and enforce it on every dispatch:
@@ -298,7 +316,7 @@ After every hunter, check for confirmed feeder findings that have no chain yet
 file-upload, race-condition, business-logic, privilege-escalation):
 
 ```bash
-python3 __VAJRA_HOME__/tools/graph.py sync
+python3 __VAJRA_HOME__/tools/graph.py brief --host <target>
 python3 __VAJRA_HOME__/tools/graph.py frontier
 python3 __VAJRA_HOME__/tools/chain_plan.py <target>
 ```
@@ -408,7 +426,7 @@ grep -rh "oauth\|authorize\|callback\|redirect_uri" recon/ js-analysis/ 2>/dev/n
 
 Before ending the session:
 - Update the OPPLAN: `python3 __VAJRA_HOME__/tools/plan.py status` (mark objectives done/blocked/skipped — never leave `in_progress` silently).
-- Re-sync the graph so the next session sees new endpoints/findings: `python3 __VAJRA_HOME__/tools/graph.py sync`
+- Graph state is already fresh (writes auto-refresh it); confirm with `python3 __VAJRA_HOME__/tools/graph.py brief --host <target>`
 - Show evidence gaps: `python3 __VAJRA_HOME__/tools/graph.py evidence-gaps`
 
 ## Report Extension Convention

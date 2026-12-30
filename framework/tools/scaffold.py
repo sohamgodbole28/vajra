@@ -243,9 +243,10 @@ def _install_project_provider_assets(workspace: Path):
     source checkout used to run scaffold.py.
     """
     # Provider assets (Codex/Gemini/Cursor/... conversions of .claude/) are only
-    # generated when the suite ships those template dirs; a lean OpenCode-only
-    # suite skips this step.
-    if not (Path(__file__).resolve().parent.parent / ".claude").exists():
+    # generated when the suite ships BOTH the .claude template dir and the
+    # installer package; a lean OpenCode-only suite skips this step.
+    _suite = Path(__file__).resolve().parent.parent
+    if not (_suite / ".claude" / "agents").is_dir() or not (_suite / "tools" / "installer").is_dir():
         return 0, 0, []
 
     # Make the suite root importable when this script is invoked by absolute

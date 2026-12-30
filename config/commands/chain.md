@@ -6,8 +6,10 @@ Build exploit chain from: $ARGUMENTS
 
 ## Process
 
-1. Read brain for current target context:
+1. Read brain + graph for current target context (graph auto-refreshes):
    `python3 __VAJRA_HOME__/tools/brain.py brief <target>`
+   `python3 __VAJRA_HOME__/tools/graph.py frontier`
+   `python3 __VAJRA_HOME__/tools/graph.py siblings <endpoint-of-bug-A>`
 
 2. Get bug A description:
    - If `$ARGUMENTS` contains a bug description → use it
@@ -23,6 +25,7 @@ Build exploit chain from: $ARGUMENTS
    - The full chain table from `__VAJRA_HOME__/rules/chain-table.md`
    - Policy preamble (scope + required headers + restrictions)
    - Brain context (tech stack, tested endpoints, known capabilities)
+   - Graph context: `graph.py frontier` + `graph.py siblings` output
    - Writeup intelligence: call `search_writeups "chain <bug class> escalation"` if MCP available
 
 6. After agent returns:

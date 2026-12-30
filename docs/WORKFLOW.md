@@ -23,8 +23,9 @@ injected into orchestration (`rules/untrusted-output.md`).
 ## State commands
 
 ```
-vajra graph sync && vajra graph untested --host <t> --limit 15
-vajra graph frontier / siblings <ep> / evidence-gaps / stats
+vajra graph strike --host <t> --limit 12     # weakest links: ranked untested + replay candidates
+vajra graph brief --host <t>                 # strike + frontier + evidence gaps (auto-refreshed)
+vajra graph siblings <ep> / frontier / untested --host <t> / evidence-gaps / stats
 vajra plan add --target <t> --class <c> --objective "..." --budget-min 30
 vajra plan next | done <id> --result "..." | block <id> --reason "..."
 vajra gate record <key> --validator PASS --devil SURVIVES --quality 8 --evidence-score PASS --evidence <path>

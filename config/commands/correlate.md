@@ -5,9 +5,14 @@ agent: vajra
 Find attack chains by correlating all known findings.
 
 1. `python3 __VAJRA_HOME__/tools/statusline.py --compact` — show current state
-2. Launch `correlator` agent: "Analyze ALL findings in brain and findings.json. Find attack chains where one finding enables another. Document each chain with combined CVSS 4.0 and end-to-end reproduction steps."
-3. After agent returns, update brain with discovered chains.
-4. Show the user any new high-impact chains found.
+2. **Read graph correlation signals first** (graph auto-refreshes; never rely on chat recall):
+   - `python3 __VAJRA_HOME__/tools/graph.py brief --host <target>` — weakest links, frontier, evidence gaps
+   - `python3 __VAJRA_HOME__/tools/graph.py strike --host <target> --limit 12`
+   - `python3 __VAJRA_HOME__/tools/graph.py siblings <endpoint>` for each confirmed endpoint (shared path skeleton / params = correlated surface)
+   - `python3 __VAJRA_HOME__/tools/graph.py frontier` — capability → next-link candidates
+3. Launch `correlator` agent (include the graph output in its prompt): "Analyze ALL findings in brain and findings.json. Find attack chains where one finding enables another. Document each chain with combined CVSS 4.0 and end-to-end reproduction steps."
+4. After agent returns, update brain with discovered chains (`brain.py capability … --from-capability …`, `brain.py record … confirmed/exhausted`).
+5. Show the user any new high-impact chains found.
 
 ## Top-Tier Correlation Bar
 

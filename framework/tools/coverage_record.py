@@ -256,6 +256,11 @@ def main(argv: list[str] | None = None) -> int:
 
     json_path = _write_record(root, record)
     _append_brain(root, record, json_path)
+    try:
+        import graph as _graph
+        _graph.sync()
+    except Exception:
+        pass
     print(f"coverage written: {json_path.relative_to(root)}")
     return 0
 

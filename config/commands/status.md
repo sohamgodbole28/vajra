@@ -5,7 +5,7 @@ agent: vajra
 Show the engagement status dashboard.
 
 Run `python3 __VAJRA_HOME__/tools/statusline.py` to display the full dashboard.
-Then the durable state: `python3 __VAJRA_HOME__/tools/plan.py status` (OPPLAN) and `python3 __VAJRA_HOME__/tools/graph.py stats` (surface graph).
+Then the durable state: `python3 __VAJRA_HOME__/tools/plan.py status` (OPPLAN) and `python3 __VAJRA_HOME__/tools/graph.py brief` (surface graph: weakest links + frontier + gaps — auto-refreshed).
 
 After displaying, offer relevant next actions based on the state:
 - If no scope: suggest `/sync`

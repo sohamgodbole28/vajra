@@ -166,6 +166,21 @@ commands in **[`docs/OPTIONAL-TOOLS.md`](docs/OPTIONAL-TOOLS.md)**. Engine wrapp
 for unavailable binaries were pruned, so the MCP server never exposes a tool that
 would fail on a missing binary.
 
+### Updating an existing install
+
+```bash
+cd ~/Projects/vajra          # your clone
+git pull --ff-only
+./scripts/update.sh          # = git pull + ./install.sh --skip-tools (idempotent)
+# then restart OpenCode
+```
+
+`scripts/update.sh` re-installs config/venv/code into `~/.vajra` and refreshes the
+OpenCode config; it **preserves** `~/.config/opencode/vajra.env`, your extra skills,
+and all workspace state (`scope.yaml`, `.claude/agent-memory-local/`, `findings.json`,
+`evidence/`). The attack-surface graph auto-rebuilds from your artifacts on the next
+`graph.py` read — no migration step. `vajra doctor` confirms the new version.
+
 ### Verify & uninstall
 
 ```bash

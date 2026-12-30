@@ -115,3 +115,36 @@ def test_plan_lifecycle(tmp_path, monkeypatch) -> None:
     o2 = plan.add(p, "demo.com", "idor", "test /api/users", budget_min=15)
     plan.save(p)
     assert o2["id"] == 2
+
+
+def test_brain_write_autosyncs_graph(tmp_path, monkeypatch) -> None:
+    from tools import brain
+    monkeypatch.chdir(tmp_path)
+    brain_dir = tmp_path / ".claude/agent-memory-local/brain"
+    brain.init_brain(brain_dir)
+    brain.record_endpoint(brain_dir, "demo.com", "/api/users/{id}", "tested", "idor", "403")
+    # brain.record_endpoint must refresh knowledge.db without a manual graph.py sync
+    assert (tmp_path / ".claude/agent-memory-local/knowledge.db").exists()
+
+
+def test_query_autorefresh_and_strike(tmp_path, monkeypatch, capsys) -> None:
+    from tools import brain
+    monkeypatch.chdir(tmp_path)
+    brain_dir = tmp_path / ".claude/agent-memory-local/brain"
+    brain.init_brain(brain_dir)
+    brain.record_endpoint(brain_dir, "demo.com", "/api/users/{id}", "tested", "idor", "403")
+    (tmp_path / "findings.json").write_text(json.dumps({"findings": {"fp1": {
+        "fingerprint": "fp1", "title": "IDOR /api/users/{id}", "severity": "high",
+        "status": "confirmed", "vulnerability_type": "idor",
+        "url": "https://demo.com/api/users/{id}"}}}))
+    assert graph.is_stale() is True        # findings.json changed after last write
+    assert graph.ensure_fresh() is True    # read path refreshes automatically
+    conn = graph._load()
+    try:
+        graph.q_strike(conn, "demo.com", 10)
+        out = capsys.readouterr().out
+        assert "Strike points" in out
+        graph.q_brief(conn, "demo.com", 3)
+        assert "Vajra graph brief" in capsys.readouterr().out
+    finally:
+        conn.close()

@@ -9,10 +9,10 @@ Resume hunt on: $ARGUMENTS
 2. Read brain exhausted: `python3 __VAJRA_HOME__/tools/brain.py exhausted $ARGUMENTS`
 3. **Read chain-pending advisory**: `cat .claude/agent-memory-local/chain-pending.md 2>/dev/null` — feeder findings from prior session waiting for chain dispatch. SURFACE THESE FIRST — they have proven dollar value if chained, vs untested surface which is speculative.
 4. **Generate / refresh chain plan**: `python3 __VAJRA_HOME__/tools/chain_plan.py $ARGUMENTS` — writes `evidence/<target>/CHAIN_PLAN.md` with 3-5 candidate next-links per pending feeder finding plus the agent to dispatch for each. Read this BEFORE picking the next vuln class — proven feeders trump speculative untested surface.
-5. **Surface graph + OPPLAN**:
-   - `python3 __VAJRA_HOME__/tools/graph.py sync`
+5. **Surface graph + OPPLAN** (graph is self-updating; no manual sync):
+   - `python3 __VAJRA_HOME__/tools/graph.py brief --host $ARGUMENTS` (auto-refreshed; strike + frontier + gaps)
+   - `python3 __VAJRA_HOME__/tools/graph.py strike --host $ARGUMENTS --limit 12`
    - `python3 __VAJRA_HOME__/tools/graph.py untested --host $ARGUMENTS --limit 10`
-   - `python3 __VAJRA_HOME__/tools/graph.py frontier`
    - `python3 __VAJRA_HOME__/tools/plan.py status` — take the open objective with `plan.py next`
 6. Read recon data from recon/ directory
 7. Show what's been tested vs what remains

@@ -32,6 +32,22 @@ if str(_TOOLS_DIR) not in sys.path:
 from file_safety import atomic_write_text, load_json_or_quarantine, locked_file  # noqa: E402
 
 
+def _autosync_graph() -> None:
+    """Best-effort: refresh the attack-surface graph after a brain write.
+
+    The graph is a projection of brain/findings/coverage/gates artifacts; keeping
+    it current on every write means agents never need a manual `graph.py sync`.
+    """
+    try:
+        _here = str(Path(__file__).resolve().parent)
+        if _here not in sys.path:
+            sys.path.insert(0, _here)
+        import graph as _graph
+        _graph.sync()
+    except Exception:
+        pass
+
+
 def get_brain_dir() -> Path:
     """Find or create the brain's memory directory."""
     # Check for Claude Code agent memory directory
@@ -301,6 +317,7 @@ def record_result(brain_dir: Path, target: str, status: str, technique: str, det
     _touch_last_updated(target_file)
     print(f"{_STATUS_ICON[status]} Recorded {status}: {target} | {technique}")
     append_session_log(brain_dir, f"Recorded {status}: {target} | {technique}")
+    _autosync_graph()
 
 
 def list_exhausted(brain_dir: Path, target: str = None):
@@ -517,6 +534,7 @@ def record_endpoint(brain_dir: Path, target: str, endpoint: str, status: str, vu
     content += f"\n{entry}"
     target_file.write_text(content)
     print(f"📍 Endpoint recorded: {endpoint} → {status}")
+    _autosync_graph()
 
 
 def list_endpoints(brain_dir: Path, target: str, status_filter: str = ""):
