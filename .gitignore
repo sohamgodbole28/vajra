@@ -21,8 +21,6 @@ node_modules/
 *.tar.gz
 *.zip
 
-# keep empty example trees
-!framework/tests/**
 
 # release asset (upload to GitHub Releases, not git)
 vajra-writeup-corpus.tar.gz
