@@ -30,6 +30,8 @@ Usage: vajra <command> [args]
   status                 Engagement dashboard
   capture <subcommand>   Screenshot / screen recording
   scaffold <platform> <program>  Create an engagement workspace
+  update [--full|--check]  Update from the git clone without reinstalling (git pull + sync code/config)
+  mcp-config [claude|codex|json]  Print MCP server config for another coding agent
   version                Print version
 EOF
 }
@@ -38,6 +40,14 @@ cmd="${1:-help}"; shift || true
 case "$cmd" in
   help|-h|--help) usage ;;
   version) cat "$VAJRA_HOME/VERSION" 2>/dev/null || echo "vajra (dev)" ;;
+  update)
+    REPO="${VAJRA_REPO:-}"
+    for d in "$REPO" "$PWD" "$HOME/Projects/vajra"; do
+      if [ -n "$d" ] && [ -d "$d/.git" ] && [ -f "$d/scripts/update.sh" ]; then REPO="$d"; break; fi
+    done
+    [ -n "$REPO" ] && [ -f "$REPO/scripts/update.sh" ] || { echo "no vajra git clone found (set VAJRA_REPO=/path/to/clone)" >&2; exit 1; }
+    exec bash "$REPO/scripts/update.sh" "$@" ;;
+  mcp-config) exec bash "$VAJRA_HOME/scripts/print-mcp-config.sh" "$@" ;;
   doctor) exec "$PY" "$VAJRA_HOME/bin/doctor.py" "$@" ;;
   graph) exec "$PY" "$TOOLS/graph.py" "$@" ;;
   plan) exec "$PY" "$TOOLS/plan.py" "$@" ;;
